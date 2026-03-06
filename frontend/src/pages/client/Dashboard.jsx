@@ -12,13 +12,12 @@ const Dashboard = () => {
 
   useEffect(() => {
     const fetchRecentOrders = async () => {
-      const token = localStorage.getItem('accessToken');
-      const decoded = jwtDecode(token);
-      const userId = decoded.userId;
-
       try {
+        const token = localStorage.getItem('accessToken');
+        if (!token) return;
+        const decoded = jwtDecode(token);
+        const userId = decoded.userId;
         const response = await axios.get(`${BASE_URL}/api/orders/recent-order/${userId}`);
-        console.log(response.data.data);
         setRecentOrders(response.data.data);
       } catch (error) {
         console.error('Error fetching recent orders:', error);

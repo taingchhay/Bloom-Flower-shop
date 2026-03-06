@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff, Flower2 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { jwtDecode } from 'jwt-decode';
+import { GoogleLogin } from '@react-oauth/google';
 
 const BASE_URL = 'http://localhost:3000';
 
@@ -18,6 +19,38 @@ const Login = () => {
 
   const navigate = useNavigate();
 
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      setLoading(true);
+      setError('');
+      const res = await axios.post(`${BASE_URL}/api/auth/google`, {
+        credential: credentialResponse.credential,
+      });
+
+      if (res.data.success) {
+        localStorage.setItem('accessToken', res.data.token);
+        window.dispatchEvent(new Event('auth-changed'));
+        const role = jwtDecode(res.data.token).role;
+
+        toast.success(role === 'admin' ? 'Welcome Admin' : 'Google Login Successful');
+        if (role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/dashboard');
+        }
+      }
+    } catch (err) {
+      console.error('Google login error:', err);
+      toast.error(err.response?.data?.message || 'Google login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    toast.error('Google Sign-In was cancelled or failed');
+  };
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -30,25 +63,27 @@ const Login = () => {
     setLoading(true);
     setError('');
 
-    const login = await axios.post(`${BASE_URL}/api/auth/login`, formData);
-    
-    if (login.data.success) {
-      localStorage.setItem('accessToken', login.data.token);
-      const role = jwtDecode(login.data.token).role;
-      
-      if (role === 'customer') {
-        toast.success('Login Successfully');
-        navigate('/dashboard');
-      } else if (role === 'admin') {
-        toast.success('Welcome Admin');
-        navigate('/admin');
-      }
+    try {
+      const login = await axios.post(`${BASE_URL}/api/auth/login`, formData);
 
-    } else {
-      toast.error('Failed to login');
+      if (login.data.success) {
+        localStorage.setItem('accessToken', login.data.token);
+        window.dispatchEvent(new Event('auth-changed'));
+        const role = jwtDecode(login.data.token).role;
+        toast.success(role === 'admin' ? 'Welcome Admin' : 'Login Successfully');
+        if (role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/dashboard');
+        }
+      } else {
+        toast.error('Failed to login');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Login failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   return (
@@ -150,6 +185,27 @@ const Login = () => {
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
+
+          <div className="mt-6">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">Or continue with</span>
+              </div>
+            </div>
+
+            <div className="mt-4 flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                size="large"
+                text="signin_with"
+                shape="rectangular"
+              />
+            </div>
+          </div>
 
           <div className="mt-6 text-center">
             <p className="text-gray-600">

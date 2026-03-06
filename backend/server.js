@@ -26,6 +26,9 @@ import cors from 'cors';
 // Import database connection and models
 import sequelize from './config/sequelize.js';
 
+// Import middleware
+import { activityLogger } from './middleware/activityLogger.js';
+
 // Import routes
 import authRoutes from './routes/auth.routes.js';
 import flowerRoutes from './routes/flower.routes.js';
@@ -42,9 +45,28 @@ const app = express();
 
 // Middleware
 app.use(express.json());
-app.use(helmet());
-app.use(morgan('dev'));
-app.use(cors());
+
+// CORS — allow any localhost origin so Vite can run on any free port
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, Postman)
+    if (!origin) return callback(null, true);
+    // Allow any localhost / 127.0.0.1 port during development
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error(`CORS policy: origin ${origin} not allowed`));
+  },
+  credentials: true,
+}));
+
+// Helmet — use same-origin-allow-popups so Google OAuth popup can
+// communicate back to the parent window via postMessage
+app.use(helmet({
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+}));
+
+app.use(activityLogger); // structured activity logging
 
 // API Routes
 app.use('/api/auth', authRoutes);

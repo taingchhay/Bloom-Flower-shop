@@ -24,9 +24,12 @@
 import models from '../models/index.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import dotenv from 'dotenv';
 
 dotenv.config();
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 /**
  * Register a new user
@@ -112,7 +115,7 @@ export const register = async (req, res) => {
                 email: user.email,
                 role: user.role
             },
-            process.env.JWT_SECRET,
+            process.env.JWT_USER_SECRET || process.env.JWT_SECRET,
             { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
         );
 
@@ -192,6 +195,13 @@ export const login = async (req, res) => {
             });
         }
 
+        // Google-only users have no password — tell them to use Google Sign-In
+        if (!user.password) {
+            return res.status(400).json({
+                message: 'This account uses Google Sign-In. Please click "Sign in with Google" instead.'
+            });
+        }
+
         // Verify password
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
@@ -210,7 +220,7 @@ export const login = async (req, res) => {
                 email: user.email,
                 role: user.role
             },
-            process.env.JWT_SECRET,
+            process.env.JWT_USER_SECRET || process.env.JWT_SECRET,
             { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
         );
 
@@ -226,6 +236,100 @@ export const login = async (req, res) => {
         res.status(500).json({
             message: 'Internal server error',
             ...(process.env.NODE_ENV === 'development' && { error: error.message })
+        });
+    }
+};
+
+/**
+ * Google OAuth Login/Register
+ *
+ * Verifies a Google ID token, finds or creates the user, and returns a JWT.
+ *
+ * @route POST /api/auth/google
+ * @access Public
+ * @param {string} req.body.credential - Google ID token from frontend
+ */
+export const googleLogin = async (req, res) => {
+    try {
+        const { credential } = req.body;
+
+        if (!credential) {
+            return res.status(400).json({ message: 'Google credential is required' });
+        }
+
+        // Verify the Google ID token
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID,
+        });
+
+        const payload = ticket.getPayload();
+        const { sub: googleId, email, name } = payload;
+
+        if (!email) {
+            return res.status(400).json({ message: 'Google account must have an email' });
+        }
+
+        // Find existing user by googleId or email
+        let user = await models.User.findOne({ where: { googleId } });
+
+        if (!user) {
+            user = await models.User.findOne({ where: { email } });
+
+            if (user) {
+                // Link Google account to existing user
+                user.googleId = googleId;
+                await user.save();
+            } else {
+                // Build a safe username from Google name or email prefix:
+                // lowercase, only alphanumeric + underscore, max 40 chars
+                const rawName = (name || email.split('@')[0])
+                    .toLowerCase()
+                    .replace(/[^a-z0-9_]/g, '_')
+                    .replace(/_+/g, '_')   // collapse multiple underscores
+                    .replace(/^_|_$/g, '') // strip leading/trailing underscores
+                    .slice(0, 40) || 'user';
+
+                // Ensure username uniqueness
+                let uniqueUsername = rawName;
+                let counter = 1;
+                while (await models.User.findOne({ where: { username: uniqueUsername } })) {
+                    uniqueUsername = `${rawName}${counter}`;
+                    counter++;
+                }
+
+                user = await models.User.create({
+                    email,
+                    username: uniqueUsername,
+                    googleId,
+                    password: null,
+                });
+            }
+        }
+
+        // Generate JWT token
+        const token = jwt.sign(
+            {
+                userId: user.id,
+                email: user.email,
+                role: user.role,
+            },
+            process.env.JWT_USER_SECRET || process.env.JWT_SECRET,
+            { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: 'Google login successful',
+            token,
+        });
+    } catch (error) {
+        // Always log the full stack so we can debug from server console
+        console.error('Google login error:', error.message);
+        console.error(error.stack);
+        res.status(500).json({
+            message: 'Google authentication failed',
+            error: error.message, // always expose in error response for easier debugging
         });
     }
 };

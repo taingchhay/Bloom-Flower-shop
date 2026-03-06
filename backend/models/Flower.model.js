@@ -106,7 +106,7 @@ const Flower = sequelize.define('Flower', {
             'mixed'         // Mixed flower arrangements
         ),
         allowNull: false,
-        defaultValue: 'bouquet',
+        defaultValue: 'mixed',
         comment: 'Product category for organization and filtering'
     },
 

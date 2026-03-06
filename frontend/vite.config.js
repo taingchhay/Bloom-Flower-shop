@@ -5,8 +5,10 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
-    //host: true,
+    // Port 3001 is in Google OAuth's allowed javascript_origins list.
+    // Falls back to 3002 automatically if 3001 is busy — also allowed.
+    port: 3001,
+    strictPort: false,
     open: true
   },
   optimizeDeps: {

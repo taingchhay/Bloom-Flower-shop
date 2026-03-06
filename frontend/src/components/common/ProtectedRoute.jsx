@@ -1,45 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
-import LoadingSpinner from './LoadingSpinner';
 
-const ProtectedRoute = ({ children, requiredRole = 'admin' }) => {
-  const [isAuthorized, setIsAuthorized] = useState(null); // null = loading, true = access, false = reject
+/**
+ * ProtectedRoute
+ *
+ * Props:
+ *   requiredRole  — if omitted, only checks the user is authenticated.
+ *                   Pass 'admin' to restrict to admins.
+ *
+ * Redirects:
+ *   Not logged in / bad token  → /login
+ *   Logged in but wrong role   → /unauthorized
+ */
+const ProtectedRoute = ({ children, requiredRole }) => {
+  try {
+    const token = localStorage.getItem('accessToken');
 
-  useEffect(() => {
-    const checkAuthentication = () => {
-      try {
-        const token = localStorage.getItem('accessToken');
-        if (!token) return setIsAuthorized(false);
-        
-        const decoded = jwtDecode(token);
-        if (decoded.role === requiredRole) {
-          setIsAuthorized(true);
-        } else {
-          setIsAuthorized(false);
-        }
-      } catch (error) {
-        console.error('Token error:', error);
-        setIsAuthorized(false);
-      }
-    };
+    if (!token) {
+      return <Navigate to="/login" replace />;
+    }
 
-    checkAuthentication();
-  }, [requiredRole]);
+    const decoded = jwtDecode(token);
 
-  if (isAuthorized === null) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <LoadingSpinner size="large" />
-      </div>
-    );
+    // Treat expired tokens as logged-out
+    if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+      localStorage.removeItem('accessToken');
+      return <Navigate to="/login" replace />;
+    }
+
+    // If a specific role is required, enforce it
+    if (requiredRole && decoded.role !== requiredRole) {
+      return <Navigate to="/unauthorized" replace />;
+    }
+
+    return children;
+  } catch {
+    localStorage.removeItem('accessToken');
+    return <Navigate to="/login" replace />;
   }
-
-  if (!isAuthorized) {
-    return <Navigate to="/unauthorized" />;
-  }
-
-  return children;
 };
 
 export default ProtectedRoute;

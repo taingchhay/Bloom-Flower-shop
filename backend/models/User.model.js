@@ -67,11 +67,12 @@ const User = sequelize.define('User', {
      * - NEVER store plain text passwords
      * - Use bcrypt with salt rounds >= 10
      * - Validate password strength at application level
+     * - Nullable for Google OAuth users who never set a password
      */
     password: {
         type: DataTypes.STRING(255),
-        allowNull: false,
-        comment: 'Hashed password using bcrypt'
+        allowNull: true,
+        comment: 'Hashed password using bcrypt (null for OAuth-only users)'
     },
 
     /**
@@ -81,6 +82,16 @@ const User = sequelize.define('User', {
         type: DataTypes.STRING(20),
         allowNull: true,
         comment: 'User phone number for contact'
+    },
+
+    /**
+     * Google OAuth ID - for Google Sign-In users
+     */
+    googleId: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        unique: true,
+        comment: 'Google OAuth subject ID'
     },
 
     /**

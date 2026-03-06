@@ -1,5 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import Navbar from './components/common/UserNavbar';
 import Footer from './components/common/Footer';
 import Home from './pages/Home';
@@ -22,6 +24,7 @@ function App() {
     <>
         <Router>
           <div className="min-h-screen bg-gradient-pink">
+            <ToastContainer position="top-right" autoClose={3000} />
             <Navbar />
             <main className="container mx-auto px-4 py-8">
               <Routes>
@@ -33,36 +36,36 @@ function App() {
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/unauthorized" element={<Unauthorized />} />
                 
-                {/* User Protected Routes */}
+                {/* User Protected Routes — any authenticated user */}
                 <Route path="/dashboard" element={
-                  // <ProtectedRoute>
+                  <ProtectedRoute>
                     <Dashboard />
-                  // </ProtectedRoute>
+                  </ProtectedRoute>
                 } />
                 <Route path="/cart" element={
-                  // <ProtectedRoute>
+                  <ProtectedRoute>
                     <Cart />
-                  // </ProtectedRoute>
+                  </ProtectedRoute>
                 } />
                 <Route path="/orders" element={
-                  // <ProtectedRoute>
+                  <ProtectedRoute>
                     <Orders />
-                  // </ProtectedRoute>
+                  </ProtectedRoute>
                 } />
                 
-                {/* Admin Protected Routes */}
+                {/* Admin Protected Routes — admin role only */}
                 <Route path="/admin" element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="admin">
                     <AdminDashboard />
                   </ProtectedRoute>
                 } />
                 <Route path="/admin/flowers" element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="admin">
                     <AdminFlowers />
                   </ProtectedRoute>
                 } />
                 <Route path="/admin/orders" element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="admin">
                     <AdminOrders />
                   </ProtectedRoute>
                 } />

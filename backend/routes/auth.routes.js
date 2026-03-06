@@ -17,7 +17,7 @@
  */
 
 import express from 'express';
-import { register, login } from '../controllers/auth.controller.js';
+import { register, login, googleLogin } from '../controllers/auth.controller.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -42,6 +42,14 @@ router.post('/register', register);
  * @body {string} password - User password
  */
 router.post('/login', login);
+
+/**
+ * @route POST /api/auth/google
+ * @desc Google OAuth login/register
+ * @access Public
+ * @body {string} credential - Google ID token
+ */
+router.post('/google', googleLogin);
 
 /**
  * @route POST /api/auth/logout

@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye, EyeOff, Flower2, Phone } from 'lucide-react';
 import { toast } from 'react-toastify';
 import axios from 'axios';
+import { jwtDecode } from 'jwt-decode';
+import { GoogleLogin } from '@react-oauth/google';
 
 const BASE_URL = 'http://localhost:3000';
 
@@ -19,6 +21,38 @@ const Register = () => {
   const [error, setError] = useState('');
 
   const navigate = useNavigate();
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      setLoading(true);
+      setError('');
+      const res = await axios.post(`${BASE_URL}/api/auth/google`, {
+        credential: credentialResponse.credential,
+      });
+
+      if (res.data.success) {
+        localStorage.setItem('accessToken', res.data.token);
+        window.dispatchEvent(new Event('auth-changed'));
+        const role = jwtDecode(res.data.token).role;
+
+        toast.success(role === 'admin' ? 'Welcome Admin' : 'Google Sign-Up Successful');
+        if (role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/dashboard');
+        }
+      }
+    } catch (err) {
+      console.error('Google signup error:', err);
+      toast.error(err.response?.data?.message || 'Google signup failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    toast.error('Google Sign-Up was cancelled or failed');
+  };
 
   const handleChange = (e) => {
     setFormData({
@@ -45,17 +79,22 @@ const Register = () => {
       return;
     }
 
-    const signup = await axios.post(`${BASE_URL}/api/auth/register`, formData);
-    
-    if (signup.data.success) {
-      toast.success('Signup successfully');
-      localStorage.setItem('accessToken', signup.data.token);
-      navigate('/');
-    } else {
-      setError(signup.error || 'Registration failed');
+    try {
+      const signup = await axios.post(`${BASE_URL}/api/auth/register`, formData);
+
+      if (signup.data.success) {
+        localStorage.setItem('accessToken', signup.data.token);
+        window.dispatchEvent(new Event('auth-changed'));
+        toast.success('Signup successfully');
+        navigate('/dashboard');
+      } else {
+        setError(signup.data?.message || 'Registration failed');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   return (
@@ -230,6 +269,27 @@ const Register = () => {
               {loading ? 'Creating Account...' : 'Create Account'}
             </button>
           </form>
+
+          <div className="mt-6">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">Or sign up with</span>
+              </div>
+            </div>
+
+            <div className="mt-4 flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                size="large"
+                text="signup_with"
+                shape="rectangular"
+              />
+            </div>
+          </div>
 
           <div className="mt-6 text-center">
             <p className="text-gray-600">
