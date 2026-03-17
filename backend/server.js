@@ -83,6 +83,10 @@ async function startServer() {
         await sequelize.authenticate();
         console.log('✅ Database connection established successfully');
 
+        // Sync models with database
+        await sequelize.sync();
+        console.log('✅ Database models synced');
+
         // Start server
         app.listen(PORT, () => {
             console.log(`🚀 Server is running on http://localhost:${PORT}`);

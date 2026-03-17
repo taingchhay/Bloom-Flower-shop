@@ -22,6 +22,26 @@ const shippingAddressSeed = async () => {
                 postalCode: '67890',
                 country: 'Cambodia',
                 label: 'Office'
+            },
+            {
+                userId: 2,
+                street: 'Tulip Lane',
+                city: 'Rose City',
+                commune: 'RC',
+                province: 'Rose Province',
+                postalCode: '11111',
+                country: 'Cambodia',
+                label: 'Home'
+            },
+            {
+                userId: 2,
+                street: 'Daisy Road',
+                city: 'Sunflower Town',
+                commune: 'ST',
+                province: 'Sunflower Province',
+                postalCode: '22222',
+                country: 'Cambodia',
+                label: 'Office'
             }
         ];
 

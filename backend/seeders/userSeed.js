@@ -8,16 +8,23 @@ const userSeed = async () => {
     try {
         const users = [
             {
+                username: 'sophaltangchhay',
+                email: 'sophaltangchhay@gmail.com',
+                password: 'password123',
+                phone: '0123456789',
+                role: 'customer'
+            },
+            {
                 username: 'user1',
                 email: 'user1@example.com',
-                password: 'hashed_password',
+                password: 'password123',
                 phone: '1234567890',
                 role: 'customer'
             },
             {
                 username: 'admin',
                 email: 'admin@example.com',
-                password: 'hashed_password',
+                password: 'admin123',
                 phone: '1234567890',
                 role: 'admin'
             }
