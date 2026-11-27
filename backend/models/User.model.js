@@ -95,6 +95,18 @@ const User = sequelize.define('User', {
     },
 
     /**
+     * Session version — included in every session token. Incremented on
+     * password reset/change, role change and "log out of all devices",
+     * which ends every existing session.
+     */
+    tokenVersion: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+        comment: 'Incremented to invalidate all existing sessions'
+    },
+
+    /**
      * User Role - For authorization
      */
     role: {
@@ -107,6 +119,14 @@ const User = sequelize.define('User', {
     // Table configuration
     tableName: 'users',
     timestamps: true, // Enable automatic createdAt and updatedAt
+    hooks: {
+        // A role change (e.g. admin → customer) ends that user's existing sessions
+        beforeUpdate(user) {
+            if (user.changed('role') && !user.changed('tokenVersion')) {
+                user.tokenVersion = (user.tokenVersion || 0) + 1;
+            }
+        },
+    },
 });
 
 export default User;

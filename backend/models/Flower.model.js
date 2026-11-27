@@ -1,134 +1,95 @@
 /**
- * Flower Model - Product Catalog Management
- *
- * This model represents flower products available in the shop.
- * Includes bouquets, potted plants, gift baskets, and seasonal arrangements.
+ * Flower Model - Product Catalog
  *
  * Database Table: flowers
  *
- * Relationships:
- * - Many-to-Many with Order (through OrderItem)
- * - One-to-Many with OrderItem (for order details)
- * - One-to-Many with ProductReview (for customer reviews)
- * - One-to-Many with Wishlist (for user wishlists)
- *
  * Business Rules:
- * - Stock levels must be tracked for inventory management
- * - Prices should be positive values
- * - Images should be validated URLs or file paths
- * - Products can be marked as seasonal or featured
- * - Categories help with filtering and organization
- *
- * @author Flower Shop Team
- * @version 2.0.0
+ * - Prices are positive, stock is a non-negative integer
+ * - Products are never hard-deleted once they may appear in orders;
+ *   they are archived with isActive = false (hidden from the shop,
+ *   kept for order history)
+ * - isFeatured products appear on the home page
  */
 
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/sequelize.js';
 
-/**
- * Flower Model Definition
- *
- * Defines the structure for flower products in the catalog.
- * Supports various product types with comprehensive metadata.
- */
+export const FLOWER_CATEGORIES = ['roses', 'sunflowers', 'lilies', 'tulips', 'orchids', 'mixed'];
+export const FLOWER_OCCASIONS = ['birthday', 'anniversary', 'sympathy', 'congratulations', 'love', 'thank-you', 'get-well'];
+
 const Flower = sequelize.define('Flower', {
-    /**
-     * Product Name - Display name for the flower product
-     *
-     * Examples: "Red Rose Bouquet", "Sunflower Arrangement", "Orchid Plant"
-     */
     name: {
         type: DataTypes.STRING(255),
         allowNull: false,
         comment: 'Display name of the flower product'
     },
-
-    /**
-     * Product Description - Detailed description of the flower arrangement
-     *
-     * Should include:
-     * - Flower types and colors
-     * - Arrangement style
-     * - Occasion suitability
-     * - Care instructions (for plants)
-     */
     description: {
         type: DataTypes.TEXT,
         allowNull: true,
         comment: 'Detailed description of the flower product'
     },
-
-    /**
-     * Product Price - Current selling price in base currency
-     *
-     * Business Rules:
-     * - Must be positive value
-     * - Stored as decimal for precision
-     * - Used for cart calculations and display
-     */
     price: {
-        type: DataTypes.DECIMAL(10, 2), // Up to 99,999,999.99
+        type: DataTypes.DECIMAL(10, 2),
         allowNull: false,
-        comment: 'Current selling price in base currency'
+        comment: 'Current selling price in store currency'
     },
-
-    /**
-     * Product Image URL - Main product image
-     *
-     * Can be:
-     * - Full URL to external image service
-     * - Relative path to uploaded image
-     * - CDN URL for optimized delivery
-     */
     image: {
         type: DataTypes.STRING(500),
         allowNull: true,
         comment: 'URL or path to the main product image'
     },
-
-    /**
-     * Product Category - Type of flower product
-     *
-     * Categories help with:
-     * - Product filtering and search
-     * - Inventory organization
-     * - Seasonal promotions
-     * - Frontend navigation
-     */
     category: {
-        type: DataTypes.ENUM(
-            'roses',        // Rose bouquets and arrangements
-            'sunflowers',   // Sunflower arrangements
-            'lilies',       // Lily arrangements
-            'tulips',       // Tulip bouquets
-            'orchids',      // Orchid plants and arrangements
-            'mixed'         // Mixed flower arrangements
-        ),
+        type: DataTypes.ENUM(...FLOWER_CATEGORIES),
         allowNull: false,
         defaultValue: 'mixed',
         comment: 'Product category for organization and filtering'
     },
-
-    /**
-     * Stock Quantity - Available inventory count
-     *
-     * Business Rules:
-     * - Cannot be negative
-     * - Zero stock means out of stock
-     * - Should trigger reorder alerts when low
-     * - Updated when orders are placed
-     */
     stock: {
         type: DataTypes.INTEGER,
         allowNull: false,
         defaultValue: 0,
         comment: 'Available inventory quantity'
     },
+    isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+        comment: 'false = archived: hidden from the shop, kept for order history'
+    },
+    isFeatured: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+        comment: 'Shown in the home page "Featured" section'
+    },
+    stemCount: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        comment: 'Number of stems in the arrangement'
+    },
+    colors: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        comment: 'Main colours, free text (e.g. "Blush pink, white")'
+    },
+    size: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+        comment: 'Approximate size, e.g. "approx. 40 × 30 cm"'
+    },
+    careInstructions: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        comment: 'How to care for the flowers'
+    },
+    occasions: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        comment: 'Comma-separated occasion slugs (see FLOWER_OCCASIONS)'
+    },
 }, {
-    // Table configuration
     tableName: 'flowers',
-    timestamps: true, // Enable automatic createdAt and updatedAt
+    timestamps: true,
 });
 
 export default Flower;

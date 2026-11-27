@@ -1,6 +1,13 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/sequelize.js';
 
+/**
+ * Delivery address. Flowers are usually sent to someone else, so each
+ * address carries a recipient name and phone.
+ *
+ * Paranoid: deleting sets deletedAt instead of removing the row, so
+ * orders that reference it keep working.
+ */
 const ShippingAddress = sequelize.define('ShippingAddress', {
     userId: {
         type: DataTypes.INTEGER,
@@ -9,8 +16,18 @@ const ShippingAddress = sequelize.define('ShippingAddress', {
             model: 'users', // refers to table name, not the model name
             key: 'id',
         },
-        onDelete: 'CASCADE', // Optional: deletes addresses if user is deleted
+        onDelete: 'CASCADE',
     },
+  recipientName: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+    comment: 'Who receives the flowers',
+  },
+  recipientPhone: {
+    type: DataTypes.STRING(30),
+    allowNull: true,
+    comment: 'Recipient phone, for the courier',
+  },
   street: {
     type: DataTypes.STRING(255),
     allowNull: false,
@@ -50,6 +67,7 @@ const ShippingAddress = sequelize.define('ShippingAddress', {
 }, {
   tableName: 'shipping_addresses',
   timestamps: true,
+  paranoid: true,
 });
 
 export default ShippingAddress;

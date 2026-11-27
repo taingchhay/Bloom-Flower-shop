@@ -1,0 +1,209 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, migrate, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bloom
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: bloomshop_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bloom -d bloomshop_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      # Throwaway settings for the CI database only (no real secrets)
+      - name: Write CI env file
+        run: |
+          cat > .env.ci <<'EOF'
+          NODE_ENV=test
+          PGHOST=localhost
+          PGPORT=5432
+          PGDATABASE=bloomshop_test
+          PGUSER=bloom
+          PGPASSWORD=ci-only-password
+          PG_SSL=false
+          JWT_USER_SECRET=ci-only-jwt-secret-not-used-anywhere-else
+          BCRYPT_SALT_ROUNDS=4
+          EMAIL_DRIVER=console
+          STORAGE_DRIVER=local
+          EOF
+
+      - name: Migration pre-flight and migrations on a fresh database
+        env:
+          ENV_FILE: .env.ci
+        run: |
+          npm run migrate:check
+          npm run migrate
+          npm run migrate:status
+
+      - name: Tests (unit + API integration against Postgres)
+        env:
+          TEST_ENV_FILE: .env.ci
+        run: npm test
+
+  frontend:
+    name: Frontend (lint, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_API_URL: https://api.example.com
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bloom
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: bloomshop_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bloom -d bloomshop_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_BASE_URL: http://localhost:5179
+      E2E_API_URL: http://localhost:3100/api
+      E2E_DATABASE_URL: postgres://bloom:ci-only-password@localhost:5432/bloomshop_e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix e2e
+
+      - name: Install Playwright browser
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      # Throwaway settings for the CI database only (no real secrets)
+      - name: Write API env file
+        working-directory: backend
+        run: |
+          cat > .env.e2e <<'EOF'
+          NODE_ENV=development
+          API_PORT=3100
+          WEB_PORT=5179
+          PGHOST=localhost
+          PGPORT=5432
+          PGDATABASE=bloomshop_e2e
+          PGUSER=bloom
+          PGPASSWORD=ci-only-password
+          PG_SSL=false
+          JWT_USER_SECRET=ci-only-jwt-secret-not-used-anywhere-else
+          BCRYPT_SALT_ROUNDS=4
+          EMAIL_DRIVER=console
+          EMAIL_WORKER_INTERVAL_MS=2000
+          STORAGE_DRIVER=local
+          # Throwaway test API: many logins from one IP in a few minutes
+          AUTH_RATE_LIMIT=500
+          EOF
+
+      - name: Migrate and seed the CI database
+        working-directory: backend
+        env:
+          ENV_FILE: .env.e2e
+        run: |
+          npm run migrate:check
+          npm run migrate
+          npm run seed:reset
+
+      - name: Start the API
+        working-directory: backend
+        env:
+          ENV_FILE: .env.e2e
+        run: |
+          nohup npm start > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3100/api/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+
+      - name: Build and serve the front end
+        working-directory: frontend
+        env:
+          API_PORT: 3100
+          WEB_PORT: 5179
+        run: |
+          npm run build
+          nohup npx vite preview > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5179/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+
+      - name: Run Playwright
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload report and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            backend/api.log
+          retention-days: 14

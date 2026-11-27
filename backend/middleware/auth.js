@@ -1,115 +1,88 @@
 /**
  * Authentication Middleware
  *
- * This middleware handles JWT token verification and user authentication.
- * It provides authentication for users only.
- *
- * Features:
- * - JWT token verification
- * - User authentication
- * - Proper error handling and responses
- *
- * @author Flower Shop Team
- * @version 2.0.0
+ * - authenticateToken: verifies the JWT from the httpOnly session cookie and attaches req.user.
+ *   Missing, invalid or expired tokens → 401 so the front end can log out.
+ * - requireAdmin: 403 unless req.user.role === 'admin'.
  */
 
 import jwt from 'jsonwebtoken';
 import models from '../models/index.js';
+import { SESSION_COOKIE, sessionCookieOptions, clearOptions } from '../config/cookies.js';
 
 const { User } = models;
 
-/**
- * Authenticate JWT Token
- *
- * Verifies JWT token and attaches user information to request object.
- * Used for protected routes that require user authentication.
- *
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- */
+export const signUserToken = (user) => jwt.sign(
+    { userId: user.id, email: user.email, role: user.role, tv: user.tokenVersion ?? 0 },
+    process.env.JWT_USER_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
+);
+
+/** Puts a fresh session JWT for the user in the httpOnly cookie. */
+export const setSessionCookie = (res, user) => {
+    res.cookie(SESSION_COOKIE, signUserToken(user), sessionCookieOptions());
+};
+
+export const clearSessionCookie = (res) => {
+    res.clearCookie(SESSION_COOKIE, clearOptions(sessionCookieOptions()));
+};
+
 export const authenticateToken = async (req, res, next) => {
+    const token = req.cookies?.[SESSION_COOKIE];
+
+    if (!token) {
+        return res.status(401).json({ message: 'Access token required', error: 'MISSING_TOKEN' });
+    }
+
+    let decoded;
     try {
-        const authHeader = req.headers['authorization'];
-        const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+        decoded = jwt.verify(token, process.env.JWT_USER_SECRET);
+    } catch (error) {
+        const expired = error.name === 'TokenExpiredError';
+        clearSessionCookie(res);
+        return res.status(401).json({
+            message: expired ? 'Token expired' : 'Invalid token',
+            error: expired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN'
+        });
+    }
 
-        if (!token) {
-            return res.status(401).json({
-                message: 'Access token required',
-                error: 'MISSING_TOKEN'
-            });
-        }
-
-        // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_USER_SECRET || process.env.JWT_SECRET);
-
-        // Find user in database to ensure they still exist
-        const user = await User.findByPk(decoded.userId);
+    try {
+        // Make sure the user still exists and use the current role from the DB
+        const user = await User.findByPk(decoded.userId, {
+            attributes: ['id', 'email', 'username', 'role', 'tokenVersion', 'password']
+        });
 
         if (!user) {
-            return res.status(401).json({
-                message: 'User not found',
-                error: 'USER_NOT_FOUND'
-            });
+            clearSessionCookie(res);
+            return res.status(401).json({ message: 'User not found', error: 'USER_NOT_FOUND' });
         }
 
-        // Attach user info to request
+        // Session ended by a password change/reset, role change or "log out of all devices"
+        if ((decoded.tv ?? 0) !== user.tokenVersion) {
+            clearSessionCookie(res);
+            return res.status(401).json({ message: 'Your session has ended. Please log in again.', error: 'SESSION_REVOKED' });
+        }
+
         req.user = {
             id: user.id,
             email: user.email,
             username: user.username,
-            name: user.name,
-            role: user.role
+            role: user.role,
+            hasPassword: Boolean(user.password), // never the hash itself
         };
-
         next();
     } catch (error) {
-        console.error('Authentication error:', error);
-
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(403).json({
-                message: 'Invalid token',
-                error: 'INVALID_TOKEN'
-            });
-        }
-
-        if (error.name === 'TokenExpiredError') {
-            return res.status(403).json({
-                message: 'Token expired',
-                error: 'TOKEN_EXPIRED'
-            });
-        }
-
-        return res.status(500).json({
-            message: 'Authentication failed',
-            error: 'AUTH_ERROR'
-        });
+        next(error);
     }
 };
 
-/**
- * Require Admin Role
- *
- * Middleware to ensure authenticated user has admin role.
- * Should be used after authenticateToken middleware.
- *
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- */
-export const requireAdmin = (req, res, next) => {  
+export const requireAdmin = (req, res, next) => {
     if (!req.user) {
-        return res.status(401).json({
-            message: 'Authentication required',
-            error: 'NOT_AUTHENTICATED'
-        });
+        return res.status(401).json({ message: 'Authentication required', error: 'NOT_AUTHENTICATED' });
     }
 
     if (req.user.role !== 'admin') {
-        return res.status(403).json({
-            message: 'Admin access required',
-            error: 'INSUFFICIENT_PERMISSIONS'
-        });
+        return res.status(403).json({ message: 'Admin access required', error: 'INSUFFICIENT_PERMISSIONS' });
     }
 
     next();

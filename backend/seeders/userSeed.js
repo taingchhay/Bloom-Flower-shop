@@ -1,52 +1,26 @@
 import models from '../models/index.js';
 import bcrypt from 'bcryptjs';
-import dotenv from 'dotenv';
 
-dotenv.config();
+/**
+ * Development accounts only. Password comes from SEED_PASSWORD
+ * (default "bloomshop-dev-123"). Never run against production.
+ */
+const users = [
+    { username: 'dara', email: 'dara@example.com', phone: '012 345 678', role: 'customer' },
+    { username: 'sokha', email: 'sokha@example.com', phone: '017 222 333', role: 'customer' },
+    { username: 'admin', email: 'admin@example.com', phone: '023 456 789', role: 'admin' },
+];
 
 const userSeed = async () => {
-    try {
-        const users = [
-            {
-                username: 'sophaltangchhay',
-                email: 'sophaltangchhay@gmail.com',
-                password: 'password123',
-                phone: '0123456789',
-                role: 'customer'
-            },
-            {
-                username: 'user1',
-                email: 'user1@example.com',
-                password: 'password123',
-                phone: '1234567890',
-                role: 'customer'
-            },
-            {
-                username: 'admin',
-                email: 'admin@example.com',
-                password: 'admin123',
-                phone: '1234567890',
-                role: 'admin'
-            }
-        ];
+    const password = process.env.SEED_PASSWORD || 'bloomshop-dev-123';
+    const hashedPassword = await bcrypt.hash(password, parseInt(process.env.BCRYPT_SALT_ROUNDS) || 12);
 
-        for (const user of users) {
-            // Hash password
-            const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS) || 12;
-            const hashedPassword = await bcrypt.hash(user.password, saltRounds);
-
-            await models.User.create({
-                username: user.username,
-                email: user.email,
-                password: hashedPassword,
-                phone: user.phone,
-                role: user.role
-            });
-        };
-
-        console.log('✅ User seeding completed successfully');
-    } catch (error) {
-        console.error("Error seeding users:", error);
+    for (const user of users) {
+        const [, created] = await models.User.findOrCreate({
+            where: { email: user.email },
+            defaults: { ...user, password: hashedPassword },
+        });
+        console.log(`User ${user.email}: ${created ? 'created' : 'already exists'}`);
     }
 };
 

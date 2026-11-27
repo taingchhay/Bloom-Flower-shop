@@ -1,77 +1,84 @@
 /**
  * Authentication Routes
  *
- * This file defines all authentication-related routes including
- * user registration, login, password reset, and email verification.
- *
- * Routes:
- * - POST /register - User registration
- * - POST /login - User login
- * - POST /logout - User logout (future)
- * - POST /forgot-password - Password reset request (future)
- * - POST /reset-password - Password reset (future)
- * - POST /verify-email - Email verification (future)
- *
- * @author Flower Shop Team
- * @version 2.0.0
+ * - POST /register  (rate limited)
+ * - POST /login     (rate limited)
+ * - POST /google    (rate limited)
+ * - POST /forgot-password  (rate limited) always the same answer
+ * - POST /reset-password   (rate limited) single-use token from the email
+ * - GET  /csrf      issue the CSRF token (cookie + body)
+ * - POST /logout    clear the session cookie
+ * - POST /logout-all       end every session (all devices)
+ * - POST /change-password  (rate limited) current + new password; other devices logged out
+ * - GET  /me        current user
  */
 
 import express from 'express';
-import { register, login, googleLogin } from '../controllers/auth.controller.js';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import { register, login, googleLogin, me, logout, logoutAll, changePassword, forgotPassword, resetPasswordHandler } from '../controllers/auth.controller.js';
+import { issueCsrfToken } from '../middleware/csrf.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
 
 const router = express.Router();
 
-/**
- * @route POST /api/auth/register
- * @desc Register a new user
- * @access Public
- * @body {string} email - User email
- * @body {string} password - User password
- * @body {string} name - User full name (optional)
- * @body {string} username - Username (optional, generated from email if not provided)
- * @body {string} phone - Phone number (optional)
- */
-router.post('/register', register);
-
-/**
- * @route POST /api/auth/login
- * @desc Login user
- * @access Public
- * @body {string} email - User email or username
- * @body {string} password - User password
- */
-router.post('/login', login);
-
-/**
- * @route POST /api/auth/google
- * @desc Google OAuth login/register
- * @access Public
- * @body {string} credential - Google ID token
- */
-router.post('/google', googleLogin);
-
-/**
- * @route POST /api/auth/logout
- * @desc Logout user (placeholder for future implementation)
- * @access Private
- */
-router.post('/logout', authenticateToken, (req, res) => {
-    // In a stateless JWT system, logout is typically handled client-side
-    // by removing the token. This endpoint can be used for token blacklisting
-    // or other logout-related operations in the future.
-    res.json({ message: 'Logged out successfully' });
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number(process.env.AUTH_RATE_LIMIT) || 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many attempts. Please try again in a few minutes.' },
 });
 
-/**
- * @route GET /api/auth/me
- * @desc Get current user profile
- * @access Private
- */
-router.get('/me', authenticateToken, (req, res) => {
-    res.json({
-        user: req.user
-    });
+// Separate counter so reset attempts can't be spread across the login budget
+const resetLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number(process.env.AUTH_RATE_LIMIT) || 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many attempts. Please try again in a few minutes.' },
 });
+
+const email = z.string().trim().toLowerCase().pipe(z.email('Please provide a valid email address').max(255));
+
+const registerSchema = z.object({
+    username: z.string().trim().min(3, 'Username must be at least 3 characters').max(50)
+        .regex(/^[a-zA-Z0-9_.-]+$/, 'Username can only contain letters, numbers, dots, dashes and underscores'),
+    email,
+    password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    phone: z.string().trim().min(6, 'Please enter a valid phone number').max(20)
+        .regex(/^[+\d][\d\s-]*$/, 'Please enter a valid phone number'),
+});
+
+const loginSchema = z.object({
+    email,
+    password: z.string().min(1, 'Password is required').max(128),
+});
+
+const googleSchema = z.object({ credential: z.string().min(1).max(4096) });
+
+router.post('/register', authLimiter, validate({ body: registerSchema }), register);
+router.post('/login', authLimiter, validate({ body: loginSchema }), login);
+router.post('/google', authLimiter, validate({ body: googleSchema }), googleLogin);
+router.post('/forgot-password', resetLimiter, validate({ body: z.object({ email }) }), forgotPassword);
+router.post('/reset-password', resetLimiter, validate({
+    body: z.object({
+        token: z.string().min(20, 'This reset link is invalid').max(200, 'This reset link is invalid'),
+        password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    }),
+}), resetPasswordHandler);
+
+router.get('/csrf', issueCsrfToken);
+router.post('/logout', logout);
+router.post('/logout-all', authenticateToken, logoutAll);
+router.post('/change-password', resetLimiter, authenticateToken, validate({
+    body: z.object({
+        currentPassword: z.string().min(1, 'Enter your current password').max(128),
+        newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    }),
+}), changePassword);
+
+router.get('/me', authenticateToken, me);
 
 export default router;

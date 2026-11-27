@@ -16,6 +16,15 @@ const OrderItem = sequelize.define('OrderItem', {
         key: 'id'
         }
     },
+    // Snapshots taken at purchase time so order history never changes
+    flowerName: {
+        type: DataTypes.STRING(255),
+        allowNull: true
+    },
+    flowerImage: {
+        type: DataTypes.STRING(500),
+        allowNull: true
+    },
     quantity: {
         type: DataTypes.INTEGER,
         allowNull: false

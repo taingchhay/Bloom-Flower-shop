@@ -1,78 +1,56 @@
 import models from '../models/index.js';
 
-export const getShippingAddresses = async (req, res) => {
-    const { id } = req.params;
+const FIELDS = ['label', 'recipientName', 'recipientPhone', 'street', 'commune', 'city', 'province', 'postalCode', 'country'];
 
+const pick = (body) => Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+
+/** @route GET /api/shipping-addresses */
+export const getShippingAddresses = async (req, res, next) => {
     try {
         const shippingAddresses = await models.ShippingAddress.findAll({
-            where: { userId: id }
+            where: { userId: req.user.id },
+            order: [['createdAt', 'ASC']],
         });
-
         res.status(200).json({ success: true, data: shippingAddresses });
     } catch (error) {
-        console.log('Error in getShippingAddresses:', error);
-        res.status(500).json({ success: false, message: 'Internal Server Error' });
+        next(error);
     }
 };
 
-export const createShippingAddress = async (req, res) => {
-    const { street, city, commune, province, postalCode, country, label, userId } = req.body;
+/** @route POST /api/shipping-addresses */
+export const createShippingAddress = async (req, res, next) => {
     try {
-        const createAddress = await models.ShippingAddress.create({
-            userId: userId,
-            street,
-            city,
-            commune,
-            province,
-            postalCode,
-            country,
-            label
-        });
-
-        res.status(200).json({ success: true, message: 'Shipping Address Created Successfully', data: createAddress });
+        const address = await models.ShippingAddress.create({ ...pick(req.body), userId: req.user.id });
+        res.status(201).json({ success: true, message: 'Address saved', data: address });
     } catch (error) {
-        console.log('Error in createShippingAddress:', error);
-        res.status(500).json({ success: false, message: 'Internal Server Error' });
+        next(error);
     }
 };
 
-export const deleteShippingAddress = async (req, res) => {
-    const { id } = req.params;
-
+/** @route PUT /api/shipping-addresses/:id (own addresses only) */
+export const updateShippingAddress = async (req, res, next) => {
     try {
-        const rowAffected = await models.ShippingAddress.destroy({
-            where: { id: id }
-        });
+        const address = await models.ShippingAddress.findOne({ where: { id: req.params.id, userId: req.user.id } });
+        if (!address) return res.status(404).json({ success: false, message: 'Address not found' });
+        await address.update(pick(req.body));
+        res.json({ success: true, message: 'Address updated', data: address });
+    } catch (error) {
+        next(error);
+    }
+};
 
+/**
+ * @route DELETE /api/shipping-addresses/:id (own addresses only)
+ * Soft delete: past orders keep their address snapshot.
+ */
+export const deleteShippingAddress = async (req, res, next) => {
+    try {
+        const rowAffected = await models.ShippingAddress.destroy({ where: { id: req.params.id, userId: req.user.id } });
         if (rowAffected === 0) {
-            return res.status(404).json({ success: false, message: 'Shipping Address not Found' });
+            return res.status(404).json({ success: false, message: 'Address not found' });
         }
-
-        res.status(200).json({ success: true, message: 'Shipping Address Deleted Successfully' });
+        res.status(200).json({ success: true, message: 'Address deleted' });
     } catch (error) {
-        console.log('Error in deleteShippingAddress:', error);
-        res.status(500).json({ success: false, message: 'Internal Server Error' });
-    }
-};
-
-export const getShippingAddressLabels = async (req, res) => {
-    const { id } = req.params;
-
-    try {
-        const shippingAddressLabels = await models.ShippingAddress.findAll({
-            where: { userId: id },
-            attributes: {
-                exclude: ['postalCode', 'createdAt', 'updatedAt']
-            }
-        });
-
-        if (!shippingAddressLabels) {
-            return res.status(404).json({ success: true, message: 'No Shipping Addresses Found' });
-        }
-
-        res.status(200).json({ success: true, data: shippingAddressLabels });
-    } catch (error) {
-        console.log('Error in getShippingAddressesLabel:', error);
-        res.status(500).json({ success: false, message: 'Internal Server Error' });
+        next(error);
     }
 };

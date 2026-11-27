@@ -5,7 +5,7 @@
  * - Timestamp, method, URL, status, response time
  * - Authenticated user info (extracted from JWT, no verification — logging only)
  * - Client IP and user-agent
- * - Sanitized request body (passwords/tokens redacted)
+ * - Sanitized request body (passwords/tokens redacted; development only)
  *
  * Color coding in console:
  *   Green  → 2xx success
@@ -16,7 +16,7 @@
 
 import jwt from 'jsonwebtoken';
 
-const SENSITIVE_FIELDS = new Set(['password', 'confirmPassword', 'token', 'secret', 'credential']);
+const SENSITIVE_FIELDS = new Set(['password', 'confirmPassword', 'token', 'secret', 'credential', 'cardMessage', 'paymentReference']);
 
 const COLORS = {
     reset: '\x1b[0m',
@@ -48,8 +48,7 @@ function sanitizeBody(body) {
 
 function extractUser(req) {
     try {
-        const authHeader = req.headers['authorization'];
-        const token = authHeader?.split(' ')[1];
+        const token = req.cookies?.bloom_session;
         if (!token) return null;
         // Use decode (not verify) — this is for logging only, not auth enforcement
         const decoded = jwt.decode(token);
@@ -91,7 +90,8 @@ export const activityLogger = (req, res, next) => {
         console.log(`    ${meta}`);
 
         const bodyKeys = Object.keys(bodyCopy);
-        if (['POST', 'PUT', 'PATCH'].includes(req.method) && bodyKeys.length > 0) {
+        // Bodies may contain personal data: only log them outside production
+        if (process.env.NODE_ENV !== 'production' && ['POST', 'PUT', 'PATCH'].includes(req.method) && bodyKeys.length > 0) {
             const sanitized = sanitizeBody(bodyCopy);
             console.log(`    ${COLORS.dim}└─ body: ${JSON.stringify(sanitized)}${COLORS.reset}`);
         }

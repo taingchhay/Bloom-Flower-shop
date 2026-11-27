@@ -1,74 +1,358 @@
+/**
+ * Development catalog: 24 products across all six categories.
+ *
+ * Each image is a local photo of that product's flowers (see
+ * frontend/public/images/flowers/CREDITS.md). Stock varies on purpose so
+ * the low-stock and out-of-stock UI states are visible.
+ */
+
 import model from '../models/index.js';
 
+const img = (slug) => `/images/flowers/${slug}.webp`;
+
+const VASE_CARE = 'Trim 2 cm off the stems at an angle and place in fresh, cool water. Change the water every two days and keep away from direct sun, heat and ripening fruit.';
+
+export const FLOWERS = [
+    // --- Roses ---
+    {
+        name: 'Red Rose & Eucalyptus Bouquet',
+        category: 'roses',
+        price: 54.00,
+        stock: 18,
+        isFeatured: true,
+        stemCount: 15,
+        colors: 'Deep red, silver-green',
+        size: 'approx. 40 × 35 cm',
+        occasions: 'love,anniversary',
+        description: 'Fifteen deep red roses gathered with silver eucalyptus, blue thistle and a cloud of white gypsophila. A classic, romantic bouquet for anniversaries and declarations of love.',
+        careInstructions: `${VASE_CARE} Remove leaves that would sit below the waterline.`,
+        image: img('red-rose-bouquet'),
+    },
+    {
+        name: 'Pink Rose Bouquet',
+        category: 'roses',
+        price: 46.00,
+        stock: 14,
+        stemCount: 12,
+        colors: 'Soft pink, magenta',
+        size: 'approx. 35 × 30 cm',
+        occasions: 'birthday,love,thank-you',
+        description: 'Twelve roses in layered shades of soft pink and bright magenta, finished with fresh greenery. Cheerful and warm, a lovely birthday or thank-you gift.',
+        careInstructions: VASE_CARE,
+        image: img('blush-pink-roses'),
+    },
+    {
+        name: 'Ivory White Rose Dome',
+        category: 'roses',
+        price: 62.00,
+        stock: 9,
+        stemCount: 24,
+        colors: 'Ivory, white',
+        size: 'approx. 35 × 35 cm',
+        occasions: 'anniversary,sympathy,congratulations',
+        description: 'Twenty-four ivory roses arranged in a tight, rounded dome. Calm and elegant, suited to weddings, anniversaries or a respectful sympathy gift.',
+        careInstructions: VASE_CARE,
+        image: img('white-rose-bouquet'),
+    },
+    {
+        name: 'Mixed Rose Medley',
+        category: 'roses',
+        price: 39.00,
+        stock: 22,
+        stemCount: 12,
+        colors: 'Red, pink, white',
+        size: 'approx. 40 × 30 cm',
+        occasions: 'birthday,congratulations',
+        description: 'A loose, garden-style bunch of twelve red, pink and white roses with their own foliage. Bright and friendly for birthdays and congratulations.',
+        careInstructions: VASE_CARE,
+        image: img('mixed-rose-medley'),
+    },
+
+    // --- Sunflowers ---
+    {
+        name: 'Sunflower Sunshine Bouquet',
+        category: 'sunflowers',
+        price: 38.00,
+        stock: 16,
+        isFeatured: true,
+        stemCount: 10,
+        colors: 'Golden yellow',
+        size: 'approx. 45 × 35 cm',
+        occasions: 'birthday,congratulations,get-well',
+        description: 'Ten large golden sunflowers wrapped in clear cellophane. Big, sunny blooms that instantly brighten a room, a great get-well or congratulations gift.',
+        careInstructions: 'Sunflowers drink a lot: keep the vase topped up with fresh water daily and trim the stems every two days. Display in a sturdy, heavy vase.',
+        image: img('sunflower-bouquet'),
+    },
+    {
+        name: 'Sunflower Posy',
+        category: 'sunflowers',
+        price: 22.00,
+        stock: 4,
+        stemCount: 5,
+        colors: 'Amber yellow',
+        size: 'approx. 25 × 20 cm',
+        occasions: 'thank-you,birthday',
+        description: 'A small hand-tied posy of five amber sunflowers with leaves. A modest, cheerful thank-you that fits on any desk or bedside table.',
+        careInstructions: 'Keep in a small vase with fresh water, topped up daily. Trim stems every two days.',
+        image: img('sunflowers-on-wood'),
+    },
+    {
+        name: 'Sunflowers in Kraft Wrap',
+        category: 'sunflowers',
+        price: 42.00,
+        stock: 11,
+        stemCount: 9,
+        colors: 'Bright yellow, green',
+        size: 'approx. 50 × 35 cm',
+        occasions: 'birthday,congratulations',
+        description: 'Nine tall sunflowers, some still opening, wrapped in natural kraft paper. Rustic and generous, with blooms that keep opening over several days.',
+        careInstructions: 'Unwrap and place in a tall vase with plenty of water. Top up daily and trim stems every two days.',
+        image: img('sunflower-gift-bag'),
+    },
+
+    // --- Lilies ---
+    {
+        name: 'White Lily Vase Arrangement',
+        category: 'lilies',
+        price: 48.00,
+        stock: 10,
+        stemCount: 5,
+        colors: 'White, green',
+        size: 'approx. 50 × 40 cm, vase included',
+        occasions: 'sympathy,congratulations',
+        description: 'Five stems of fragrant white lilies arranged in a dark green glass vase. Serene and fragrant, often chosen for sympathy or as an elegant gift for the home.',
+        careInstructions: 'Remove the orange pollen anthers as each flower opens to prevent staining. Change the water every two days. Lilies are toxic to cats — keep away from pets.',
+        image: img('white-lilies-vase'),
+    },
+    {
+        name: 'White Alstroemeria Bunch',
+        category: 'lilies',
+        price: 24.00,
+        stock: 20,
+        stemCount: 7,
+        colors: 'White',
+        size: 'approx. 40 × 20 cm',
+        occasions: 'thank-you,sympathy',
+        description: 'Seven stems of white alstroemeria (Peruvian lily), each carrying several delicate blooms. Long-lasting and simple, ideal as a thank-you or to refresh a room.',
+        careInstructions: `${VASE_CARE} Alstroemeria often lasts two weeks or more.`,
+        image: img('white-lily-bouquet'),
+    },
+    {
+        name: 'Pink Oriental Lilies',
+        category: 'lilies',
+        price: 44.00,
+        stock: 3,
+        isFeatured: true,
+        stemCount: 5,
+        colors: 'Hot pink, white edges',
+        size: 'approx. 50 × 35 cm',
+        occasions: 'birthday,love',
+        description: 'Five stems of large pink oriental lilies with speckled throats and a rich fragrance. Dramatic, generous blooms for birthdays or a romantic surprise.',
+        careInstructions: 'Remove pollen anthers as flowers open. Change the water every two days and trim stems. Lilies are toxic to cats — keep away from pets.',
+        image: img('pink-lilies'),
+    },
+    {
+        name: 'Stargazer Lily & Peony Bouquet',
+        category: 'lilies',
+        price: 58.00,
+        stock: 7,
+        stemCount: 9,
+        colors: 'Pink, crimson, white',
+        size: 'approx. 45 × 35 cm',
+        occasions: 'anniversary,birthday',
+        description: 'Stargazer lilies paired with a ruffled pink peony and airy gypsophila. Romantic and fragrant, with lily buds that keep opening for days.',
+        careInstructions: 'Remove lily pollen as flowers open. Change the water every two days. Lilies are toxic to cats — keep away from pets.',
+        image: img('pink-lily-peony'),
+    },
+
+    // --- Tulips ---
+    {
+        name: 'Pink Tulip Bouquet',
+        category: 'tulips',
+        price: 32.00,
+        stock: 15,
+        isFeatured: true,
+        stemCount: 10,
+        colors: 'Pink with white edges',
+        size: 'approx. 40 × 25 cm',
+        occasions: 'birthday,love,thank-you',
+        description: 'Ten pink tulips with soft white-edged petals, wrapped in kraft paper. Fresh and springlike, perfect for birthdays or just because.',
+        careInstructions: 'Use cold water and a clean vase. Tulips keep growing and bend toward light, so turn the vase daily. Trim stems every two days.',
+        image: img('pink-tulip-bouquet'),
+    },
+    {
+        name: 'Yellow Tulip Bunch',
+        category: 'tulips',
+        price: 28.00,
+        stock: 0,
+        stemCount: 15,
+        colors: 'Lemon yellow',
+        size: 'approx. 40 × 25 cm',
+        occasions: 'get-well,thank-you,congratulations',
+        description: 'Fifteen lemon-yellow tulips in a simple hand-tied bunch. A bright, optimistic gift for get-well wishes and congratulations.',
+        careInstructions: 'Use cold water and a clean vase. Turn the vase daily as tulips bend toward light. Trim stems every two days.',
+        image: img('yellow-tulips'),
+    },
+    {
+        name: 'Purple Tulip Bunch',
+        category: 'tulips',
+        price: 26.00,
+        stock: 12,
+        stemCount: 7,
+        colors: 'Purple',
+        size: 'approx. 40 × 20 cm',
+        occasions: 'thank-you,birthday',
+        description: 'Seven rich purple tulips, simply tied. A small, elegant gift with a deep jewel colour.',
+        careInstructions: 'Use cold water and a clean vase. Turn the vase daily. Trim stems every two days.',
+        image: img('purple-tulips'),
+    },
+    {
+        name: 'Spring Tulip Trio',
+        category: 'tulips',
+        price: 49.00,
+        stock: 8,
+        stemCount: 30,
+        colors: 'Pink, yellow, white',
+        size: 'approx. 45 × 35 cm',
+        occasions: 'birthday,congratulations',
+        description: 'Thirty tulips in three colours — pink with white edges, buttery yellow and pure white — gathered into one generous bouquet. A joyful celebration of spring.',
+        careInstructions: 'Use cold water and a large, clean vase. Turn the vase daily. Trim stems every two days.',
+        image: img('tulip-trio'),
+    },
+
+    // --- Orchids ---
+    {
+        name: 'Magenta Phalaenopsis in Ceramic Pot',
+        category: 'orchids',
+        price: 52.00,
+        stock: 6,
+        isFeatured: true,
+        stemCount: 1,
+        colors: 'Magenta',
+        size: 'approx. 50 cm tall, pot included',
+        occasions: 'congratulations,thank-you,get-well',
+        description: 'A blooming magenta moth orchid (phalaenopsis) planted in a white ceramic pot. A living gift that flowers for weeks and can rebloom with simple care.',
+        careInstructions: 'Bright, indirect light. Water about once a week by soaking the roots, then let drain fully — never leave standing in water. Avoid cold drafts.',
+        image: img('potted-moth-orchid'),
+    },
+    {
+        name: 'White Phalaenopsis Orchid',
+        category: 'orchids',
+        price: 48.00,
+        stock: 9,
+        stemCount: 1,
+        colors: 'White',
+        size: 'approx. 55 cm tall',
+        occasions: 'sympathy,congratulations',
+        description: 'A single arching stem of pure white phalaenopsis blooms. Minimal and graceful, suited to offices, new homes and sympathy.',
+        careInstructions: 'Bright, indirect light. Water about once a week by soaking the roots, then drain. Keep the stem staked.',
+        image: img('white-orchid-vase'),
+    },
+    {
+        name: 'Lilac Phalaenopsis in White Pot',
+        category: 'orchids',
+        price: 45.00,
+        stock: 5,
+        stemCount: 1,
+        colors: 'Pale lilac',
+        size: 'approx. 45 cm tall, pot included',
+        occasions: 'birthday,thank-you',
+        description: 'A pale lilac moth orchid with a cascading stem of blooms, potted in a simple white pot. Soft colour and long-lasting flowers.',
+        careInstructions: 'Bright, indirect light. Water about once a week by soaking the roots, then drain. Avoid direct afternoon sun.',
+        image: img('purple-white-orchids'),
+    },
+    {
+        name: 'Spotted Phalaenopsis Orchid',
+        category: 'orchids',
+        price: 55.00,
+        stock: 4,
+        stemCount: 1,
+        colors: 'White with purple spots',
+        size: 'approx. 50 cm tall',
+        occasions: 'congratulations,birthday',
+        description: 'A striking phalaenopsis with white petals splashed in deep purple. An eye-catching gift for orchid lovers.',
+        careInstructions: 'Bright, indirect light. Water about once a week by soaking the roots, then drain fully.',
+        image: img('spotted-orchids'),
+    },
+
+    // --- Mixed ---
+    {
+        name: 'Coral Peony Bouquet',
+        category: 'mixed',
+        price: 68.00,
+        stock: 6,
+        isFeatured: true,
+        stemCount: 7,
+        colors: 'Coral, salmon pink',
+        size: 'approx. 40 × 35 cm',
+        occasions: 'anniversary,birthday,love',
+        description: 'Seven lush coral peonies with golden centres. Seasonal and luxurious — the blooms open wide over a few days.',
+        careInstructions: `${VASE_CARE} Peony buds open faster in a warm room.`,
+        image: img('garden-peony-bouquet'),
+    },
+    {
+        name: 'Peony & Carnation Wrap',
+        category: 'mixed',
+        price: 56.00,
+        stock: 10,
+        stemCount: 14,
+        colors: 'Cream, blush pink',
+        size: 'approx. 40 × 30 cm',
+        occasions: 'congratulations,anniversary,thank-you',
+        description: 'Cream peonies, blush carnations and spray roses wrapped in white paper. Soft, romantic and generous.',
+        careInstructions: VASE_CARE,
+        image: img('peony-carnation-wrap'),
+    },
+    {
+        name: 'Pastel Rose & Stock Bouquet',
+        category: 'mixed',
+        price: 52.00,
+        stock: 12,
+        stemCount: 15,
+        colors: 'Pale pink, white',
+        size: 'approx. 40 × 35 cm',
+        occasions: 'birthday,thank-you,congratulations',
+        description: 'Pale pink garden roses with fragrant white stock and soft pink blooms. A gentle pastel bouquet for birthdays and thank-yous.',
+        careInstructions: VASE_CARE,
+        image: img('provence-pink-white'),
+    },
+    {
+        name: 'Chrysanthemum & Lily Garden Mix',
+        category: 'mixed',
+        price: 44.00,
+        stock: 13,
+        stemCount: 16,
+        colors: 'Pink, lilac, yellow, white',
+        size: 'approx. 45 × 35 cm',
+        occasions: 'birthday,get-well,thank-you',
+        description: 'Pink chrysanthemums, lily buds, a lilac peony, yellow accents and purple limonium. A colourful, long-lasting mixed bouquet.',
+        careInstructions: `${VASE_CARE} Remove lily pollen as buds open; lilies are toxic to cats.`,
+        image: img('chrysanthemum-lily-mix'),
+    },
+    {
+        name: 'Rustic Wildflower Wrap',
+        category: 'mixed',
+        price: 34.00,
+        stock: 9,
+        stemCount: 12,
+        colors: 'White, pink, yellow, olive green',
+        size: 'approx. 50 × 25 cm',
+        occasions: 'birthday,thank-you',
+        description: 'A slim, hand-tied wrap of white and pink wildflowers, olive branches and a single sunflower in kraft paper. Natural and relaxed.',
+        careInstructions: VASE_CARE,
+        image: img('sunflower-kraft-wrap'),
+    },
+];
+
+/** Inserts the catalog only when the flowers table is empty. */
 const seedFlowers = async () => {
-    try {
-        const FlowersData = [
-            {
-                name: 'Red Rose Bouquet',
-                description: 'Beautiful red roses perfect for romantic occasions',
-                price: 29.99,
-                originalPrice: 39.99,
-                category: 'roses',
-                image: 'https://images.pexels.com/photos/1164985/pexels-photo-1164985.jpeg?auto=compress&cs=tinysrgb&w=400',
-                stock: 50
-            },
-            {
-                name: 'Sunflower Bundle',
-                description: 'Bright and cheerful sunflowers to brighten any day',
-                price: 24.99,
-                category: 'sunflowers',
-                image: 'https://images.pexels.com/photos/1854652/pexels-photo-1854652.jpeg?auto=compress&cs=tinysrgb&w=400',
-                stock: 50
-            },
-            {
-                name: 'Mixed Spring Flowers',
-                description: 'A beautiful arrangement of seasonal spring flowers',
-                price: 34.99,
-                category: 'mixed',
-                image: 'https://images.pexels.com/photos/1146603/pexels-photo-1146603.jpeg?auto=compress&cs=tinysrgb&w=400',
-                stock: 50
-            },
-            {
-                name: 'White Lily Arrangement',
-                description: 'Elegant white lilies for special occasions',
-                price: 42.99,
-                category: 'lilies',
-                image: 'https://images.pexels.com/photos/1080696/pexels-photo-1080696.jpeg?auto=compress&cs=tinysrgb&w=400',
-                stock: 50
-            },
-            {
-                name: 'Pink Tulip Bouquet',
-                description: 'Fresh pink tulips perfect for spring celebrations',
-                price: 27.99,
-                category: 'tulips',
-                image: 'https://cdn.uaeflowers.com/uploads/product/uaeflowers/8379_21_8379.webp',
-                stock: 50
-            },
-            {
-                name: 'Purple Orchid Plant',
-                description: 'Exotic purple orchid plant for home decoration',
-                price: 55.99,
-                category: 'orchids',
-                image: 'https://images.pexels.com/photos/1449087/pexels-photo-1449087.jpeg?auto=compress&cs=tinysrgb&w=400',
-                stock: 50
-            }
-        ];
-
-        for (const flower of FlowersData) {
-            await model.Flower.create({
-                name: flower.name,
-                description: flower.description,
-                price: flower.price,
-                category: flower.category,
-                image: flower.image,
-                stock: flower.stock
-            });
-        }
-
-        console.log('✅ Flowers seeded successfully!');
-    } catch (error) {
-        console.log('Failed to seed flowers:', error);
+    const existing = await model.Flower.count();
+    if (existing > 0) {
+        console.log(`Flowers: table already has ${existing} rows, skipping`);
+        return;
     }
+    await model.Flower.bulkCreate(FLOWERS);
+    console.log(`Flowers: inserted ${FLOWERS.length}`);
 };
 
 export default seedFlowers;

@@ -1,276 +1,115 @@
 /**
- * Authentication Controller - User Registration and Login
+ * Authentication Controller - registration, login, Google sign-in.
  *
- * This controller handles user authentication including registration,
- * login, password reset, and email verification.
- *
- * Features:
- * - User registration with email verification
- * - User login with JWT token generation
- * - Password hashing with bcrypt
- * - Input validation and sanitization
- * - Proper error handling and responses
- *
- * Security Considerations:
- * - Passwords are hashed with bcrypt (12 salt rounds)
- * - JWT tokens are signed with secret key
- * - Email and username uniqueness validation
- * - Rate limiting should be applied at middleware level
- *
- * @author Flower Shop Team
- * @version 2.0.0
+ * Input shape is validated by zod in auth.routes.js; this controller
+ * handles uniqueness, hashing and token issuing.
  */
 
+import { Op } from 'sequelize';
 import models from '../models/index.js';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { setSessionCookie, clearSessionCookie } from '../middleware/auth.js';
+import { requestPasswordReset, resetPassword, RESET_TOKEN_MINUTES } from '../services/passwordReset.js';
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+/** What the browser may know about the signed-in user (the token stays in an httpOnly cookie). */
+const publicUser = (user) => ({ id: user.id, email: user.email, username: user.username, role: user.role });
+
+const saltRounds = () => parseInt(process.env.BCRYPT_SALT_ROUNDS) || 12;
+
 /**
- * Register a new user
- *
  * @route POST /api/auth/register
- * @access Public
- * @param {Object} req.body - Registration data
- * @param {string} req.body.username - Username (required)
- * @param {string} req.body.email - Email address (required)
- * @param {string} req.body.password - Password (required, min 6 characters)
- * @param {string} req.body.phone - Phone number (required)
+ * @body {username, email, password, phone}
  */
-export const register = async (req, res) => {
+export const register = async (req, res, next) => {
     try {
         const { username, email, password, phone } = req.body;
 
-        // Input validation
-        if (!email || !password || !username || !phone) {
-            return res.status(400).json({
-                message: 'All fields are required',
-                errors: {
-                    email: !email ? 'Email is required' : null,
-                    password: !password ? 'Password is required' : null,
-                    username: !username ? 'Username is required' : null,
-                    phone: !phone ? 'Phone is required' : null
-                }
-            });
-        }
-
-        if (password.length < 6) {
-            return res.status(400).json({
-                message: 'Password must be at least 6 characters long'
-            });
-        }
-
-        // Email format validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            return res.status(400).json({
-                message: 'Please provide a valid email address'
-            });
-        }
-
-        // Check if user already exists (using Sequelize syntax)
-        const existingUser = await models.User.findOne({
-            where: {
-                email: email
-            }
+        const existing = await models.User.findOne({
+            where: { [Op.or]: [{ email }, { username }] },
+            attributes: ['email', 'username'],
         });
 
-        if (existingUser) {
+        if (existing) {
+            const field = existing.email === email ? 'email' : 'username';
             return res.status(400).json({
-                message: 'User with this email already exists'
+                success: false,
+                message: field === 'email' ? 'User with this email already exists' : 'Username already taken',
+                errors: { [field]: field === 'email' ? 'This email is already registered' : 'This username is taken' },
             });
         }
 
-        // Check username uniqueness if provided
-        if (username) {
-            const existingUsername = await models.User.findOne({ where: { username: username.toLowerCase() } });
-            if (existingUsername) {
-                return res.status(400).json({
-                    message: 'Username already taken'
-                });
-            }
-        }
-
-        // Hash password
-        const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS) || 12;
-        const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-        // Create user (hooks will handle username generation if not provided)
         const user = await models.User.create({
             email,
-            password: hashedPassword,
+            password: await bcrypt.hash(password, saltRounds()),
             phone,
-            username
+            username,
         });
 
-        // Generate JWT token
-        const token = jwt.sign(
-            {
-                userId: user.id,
-                email: user.email,
-                role: user.role
-            },
-            process.env.JWT_USER_SECRET || process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
-        );
-
-        // Return success response (exclude sensitive data)
-        res.status(201).json({
-            success: true,
-            message: 'User registered successfully',
-            token
-        });
-
+        setSessionCookie(res, user);
+        res.status(201).json({ success: true, message: 'User registered successfully', user: publicUser(user) });
     } catch (error) {
-        console.error('Registration error:', error);
-
-        // Handle Sequelize validation errors
-        if (error.name === 'SequelizeValidationError') {
-            const validationErrors = {};
-            error.errors.forEach(err => {
-                validationErrors[err.path] = err.message;
-            });
-
-            return res.status(400).json({
-                message: 'Validation failed',
-                errors: validationErrors
-            });
-        }
-
-        // Handle unique constraint errors
-        if (error.name === 'SequelizeUniqueConstraintError') {
-            const field = error.errors[0].path;
-            return res.status(400).json({
-                message: `${field} already exists`,
-                errors: { [field]: `This ${field} is already registered` }
-            });
-        }
-
-        res.status(500).json({
-            message: 'Internal server error',
-            ...(process.env.NODE_ENV === 'development' && { error: error.message })
-        });
+        next(error);
     }
 };
 
 /**
- * Login user
- *
  * @route POST /api/auth/login
- * @access Public
- * @param {Object} req.body - Login credentials
- * @param {string} req.body.email - Email address or username
- * @param {string} req.body.password - Password
+ * @body {email, password}
  */
-export const login = async (req, res) => {
+export const login = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        // Input validation
-        if (!email || !password) {
-            return res.status(400).json({
-                message: 'Email and password are required',
-                errors: {
-                    email: !email ? 'Email is required' : null,
-                    password: !password ? 'Password is required' : null
-                }
-            });
-        }
-
-        // Find user by email or username (using Sequelize syntax)
-        const user = await models.User.findOne({
-            where: {
-                email: email
-            }
-        });
+        const user = await models.User.findOne({ where: { email } });
 
         if (!user) {
-            return res.status(400).json({
-                message: 'Invalid email or password'
-            });
+            return res.status(401).json({ success: false, message: 'Invalid email or password' });
         }
 
-        // Google-only users have no password — tell them to use Google Sign-In
+        // Google-only users have no password
         if (!user.password) {
             return res.status(400).json({
+                success: false,
                 message: 'This account uses Google Sign-In. Please click "Sign in with Google" instead.'
             });
         }
 
-        // Verify password
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
-            return res.status(400).json({
-                message: 'Invalid email or password'
-            });
+            return res.status(401).json({ success: false, message: 'Invalid email or password' });
         }
 
-        // Update last login timestamp
-        // await user.updateLastLogin();
-
-        // Generate JWT token
-        const token = jwt.sign(
-            {
-                userId: user.id,
-                email: user.email,
-                role: user.role
-            },
-            process.env.JWT_USER_SECRET || process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
-        );
-
-        // Return success response
-        res.status(200).json({
-            success: true,
-            message: 'Login successful',
-            token
-        });
-
+        setSessionCookie(res, user);
+        res.status(200).json({ success: true, message: 'Login successful', user: publicUser(user) });
     } catch (error) {
-        console.error('Login error:', error);
-        res.status(500).json({
-            message: 'Internal server error',
-            ...(process.env.NODE_ENV === 'development' && { error: error.message })
-        });
+        next(error);
     }
 };
 
 /**
- * Google OAuth Login/Register
- *
  * Verifies a Google ID token, finds or creates the user, and returns a JWT.
  *
  * @route POST /api/auth/google
- * @access Public
- * @param {string} req.body.credential - Google ID token from frontend
+ * @body {credential} Google ID token
  */
 export const googleLogin = async (req, res) => {
     try {
         const { credential } = req.body;
 
-        if (!credential) {
-            return res.status(400).json({ message: 'Google credential is required' });
-        }
-
-        // Verify the Google ID token
         const ticket = await googleClient.verifyIdToken({
             idToken: credential,
             audience: process.env.GOOGLE_CLIENT_ID,
         });
 
-        const payload = ticket.getPayload();
-        const { sub: googleId, email, name } = payload;
+        const { sub: googleId, email, name, email_verified: emailVerified } = ticket.getPayload();
 
-        if (!email) {
-            return res.status(400).json({ message: 'Google account must have an email' });
+        if (!email || emailVerified === false) {
+            return res.status(400).json({ success: false, message: 'Google account must have a verified email' });
         }
 
-        // Find existing user by googleId or email
         let user = await models.User.findOne({ where: { googleId } });
 
         if (!user) {
@@ -281,16 +120,14 @@ export const googleLogin = async (req, res) => {
                 user.googleId = googleId;
                 await user.save();
             } else {
-                // Build a safe username from Google name or email prefix:
-                // lowercase, only alphanumeric + underscore, max 40 chars
+                // Safe username: lowercase, alphanumeric + underscore, max 40 chars
                 const rawName = (name || email.split('@')[0])
                     .toLowerCase()
                     .replace(/[^a-z0-9_]/g, '_')
-                    .replace(/_+/g, '_')   // collapse multiple underscores
-                    .replace(/^_|_$/g, '') // strip leading/trailing underscores
+                    .replace(/_+/g, '_')
+                    .replace(/^_|_$/g, '')
                     .slice(0, 40) || 'user';
 
-                // Ensure username uniqueness
                 let uniqueUsername = rawName;
                 let counter = 1;
                 while (await models.User.findOne({ where: { username: uniqueUsername } })) {
@@ -298,38 +135,101 @@ export const googleLogin = async (req, res) => {
                     counter++;
                 }
 
-                user = await models.User.create({
-                    email,
-                    username: uniqueUsername,
-                    googleId,
-                    password: null,
-                });
+                user = await models.User.create({ email, username: uniqueUsername, googleId, password: null });
             }
         }
 
-        // Generate JWT token
-        const token = jwt.sign(
-            {
-                userId: user.id,
-                email: user.email,
-                role: user.role,
-            },
-            process.env.JWT_USER_SECRET || process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
-        );
+        setSessionCookie(res, user);
+        res.status(200).json({ success: true, message: 'Google login successful', user: publicUser(user) });
+    } catch (error) {
+        console.error('Google login error:', error.message);
+        res.status(401).json({ success: false, message: 'Google authentication failed' });
+    }
+};
 
-        res.status(200).json({
+/** @route GET /api/auth/me — who is signed in (401 if nobody) */
+export const me = async (req, res) => {
+    res.json({ success: true, user: req.user });
+};
+
+/**
+ * @route POST /api/auth/change-password {currentPassword, newPassword}
+ * Ends every other session (tokenVersion + 1) and gives this device a fresh cookie.
+ */
+export const changePassword = async (req, res, next) => {
+    try {
+        const user = await models.User.findByPk(req.user.id);
+        if (!user.password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Your account uses Google Sign-In, so it has no password. Use "Forgot password?" to create one.',
+            });
+        }
+        if (!(await bcrypt.compare(req.body.currentPassword, user.password))) {
+            return res.status(400).json({
+                success: false,
+                message: 'Your current password is not correct',
+                errors: { currentPassword: 'Your current password is not correct' },
+            });
+        }
+        if (await bcrypt.compare(req.body.newPassword, user.password)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Choose a password different from your current one',
+                errors: { newPassword: 'Choose a password different from your current one' },
+            });
+        }
+
+        user.password = await bcrypt.hash(req.body.newPassword, saltRounds());
+        user.tokenVersion += 1;
+        await user.save();
+
+        setSessionCookie(res, user); // this device stays signed in
+        res.json({ success: true, message: 'Password changed. Other devices have been logged out.' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/** @route POST /api/auth/logout-all — ends every session, including this one */
+export const logoutAll = async (req, res, next) => {
+    try {
+        await models.User.increment('tokenVersion', { where: { id: req.user.id } });
+        clearSessionCookie(res);
+        res.json({ success: true, message: 'Logged out of all devices' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/** @route POST /api/auth/logout — clears the session cookie (works even if it already expired) */
+export const logout = (req, res) => {
+    clearSessionCookie(res);
+    res.json({ success: true, message: 'Logged out' });
+};
+
+/**
+ * @route POST /api/auth/forgot-password {email}
+ * Same response whether or not the account exists.
+ */
+export const forgotPassword = async (req, res, next) => {
+    try {
+        await requestPasswordReset(req.body.email);
+        res.json({
             success: true,
-            message: 'Google login successful',
-            token,
+            message: `If an account exists for that email, we’ve sent a link to reset the password. The link expires in ${RESET_TOKEN_MINUTES} minutes.`,
         });
     } catch (error) {
-        // Always log the full stack so we can debug from server console
-        console.error('Google login error:', error.message);
-        console.error(error.stack);
-        res.status(500).json({
-            message: 'Google authentication failed',
-            error: error.message, // always expose in error response for easier debugging
-        });
+        next(error);
+    }
+};
+
+/** @route POST /api/auth/reset-password {token, password} */
+export const resetPasswordHandler = async (req, res, next) => {
+    try {
+        await resetPassword(req.body.token, req.body.password);
+        res.json({ success: true, message: 'Your password has been changed. You can now log in.' });
+    } catch (error) {
+        next(error);
     }
 };
