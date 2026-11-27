@@ -1,45 +1,31 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Flower2, ShoppingBag, Users, Settings, BarChart3 } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { Flower, LayoutDashboard, ShoppingBag, Users } from 'lucide-react';
 
-const AdminSidebar = () => {
-  const location = useLocation();
+const LINKS = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { to: '/admin/flowers', label: 'Flowers', icon: Flower },
+  { to: '/admin/users', label: 'Customers', icon: Users },
+];
 
-  const menuItems = [
-    { path: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/admin/flowers', icon: Flower2, label: 'Manage Flowers' },
-    { path: '/admin/orders', icon: ShoppingBag, label: 'Orders' },
-    { path: '/admin/users', icon: Users, label: 'Users' },
-    { path: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
-  ];
-
+export default function AdminSidebar({ onNavigate }) {
   return (
-    <div className="bg-white rounded-xl shadow-lg p-6 h-fit">
-      <h2 className="text-xl font-bold text-gray-800 mb-6">Admin Panel</h2>
-      
-      <nav className="space-y-2">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = location.pathname === item.path;
-          
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-                isActive
-                  ? 'bg-gradient-primary text-white'
-                  : 'text-gray-700 hover:bg-baby-pink-50'
-              }`}
-            >
-              <Icon className="h-5 w-5" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+    <nav aria-label="Admin" className="flex flex-col gap-1 p-3">
+      {LINKS.map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex min-h-11 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium transition-colors ${
+              isActive ? 'bg-blush-50 text-blush-800' : 'text-gray-700 hover:bg-gray-100 hover:text-ink'
+            }`}
+        >
+          <Icon className="h-5 w-5" aria-hidden="true" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
   );
-};
-
-export default AdminSidebar;
+}

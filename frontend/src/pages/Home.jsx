@@ -1,135 +1,89 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flower2, Truck, Heart, Star } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import api from '../lib/api';
+import { getImageUrl } from '../lib/images';
+import { CATEGORY_LABELS } from '../lib/constants';
+import { useStore } from '../context/StoreContext';
+import FlowerCard from '../components/user/FlowerCard';
+import { ProductCardSkeleton } from '../components/ui/Skeleton';
+import Button from '../components/ui/Button';
 
-const Home = () => {
-  const features = [
-    {
-      icon: Flower2,
-      title: 'Fresh Flowers',
-      description: 'Hand-picked daily from the finest gardens'
-    },
-    {
-      icon: Truck,
-      title: 'Fast Delivery',
-      description: 'Same-day delivery available in your area'
-    },
-    {
-      icon: Heart,
-      title: 'Made with Love',
-      description: 'Each bouquet crafted with care and attention'
-    },
-    {
-      icon: Star,
-      title: 'Premium Quality',
-      description: 'Only the highest quality flowers make it to you'
-    }
-  ];
-
-  return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <div className="relative bg-gradient-pink rounded-3xl p-8 md:p-16 mb-16 overflow-hidden">
-        <div className="absolute inset-0 bg-white/20 backdrop-blur-sm"></div>
-        <div className="relative z-10 max-w-4xl mx-auto text-center">
-          <h1 className="text-5xl md:text-7xl font-bold text-gray-800 mb-6">
-            Welcome to{' '}
-            <span className="bg-gradient-primary bg-clip-text text-transparent">
-              BloomShop
-            </span>
-          </h1>
-          <p className="text-xl md:text-2xl text-gray-700 mb-8 max-w-2xl mx-auto">
-            Discover the beauty of fresh flowers. From romantic roses to vibrant sunflowers, 
-            we have the perfect blooms for every occasion.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              to="/shop"
-              className="bg-gradient-primary text-white px-8 py-4 rounded-full text-lg font-semibold hover:shadow-xl transform hover:scale-105 transition-all duration-300 flex items-center justify-center"
-            >
-              Shop Now <ArrowRight className="ml-2 h-5 w-5" />
-            </Link>
-            <Link
-              to="/register"
-              className="bg-white text-baby-pink-600 px-8 py-4 rounded-full text-lg font-semibold border-2 border-baby-pink-200 hover:bg-baby-pink-50 transition-colors flex items-center justify-center"
-            >
-              Join Us
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Features Section */}
-      <div className="mb-16">
-        <h2 className="text-4xl font-bold text-center text-gray-800 mb-12">Why Choose BloomShop?</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {features.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <div key={index} className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow text-center">
-                <div className="bg-gradient-pink rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                  <Icon className="h-8 w-8 text-baby-pink-600" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-800 mb-2">{feature.title}</h3>
-                <p className="text-gray-600">{feature.description}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Featured Products */}
-      <div className="mb-16">
-        <h2 className="text-4xl font-bold text-center text-gray-800 mb-12">Featured Flowers</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
-              <img
-                src={`https://images.pexels.com/photos/${i === 1 ? '1164985' : i === 2 ? '1854652' : '1146603'}/pexels-photo-${i === 1 ? '1164985' : i === 2 ? '1854652' : '1146603'}.jpeg?auto=compress&cs=tinysrgb&w=400`}
-                alt={`Featured flower ${i}`}
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-6">
-                <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                  {i === 1 ? 'Rose Bouquet' : i === 2 ? 'Sunflower Bundle' : 'Mixed Flowers'}
-                </h3>
-                <p className="text-gray-600 mb-4">
-                  {i === 1 ? 'Elegant red roses for special moments' : 
-                   i === 2 ? 'Bright sunflowers to brighten your day' : 
-                   'A beautiful mix of seasonal flowers'}
-                </p>
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold text-baby-pink-600">
-                    ${i === 1 ? '29.99' : i === 2 ? '24.99' : '34.99'}
-                  </span>
-                  <Link
-                    to="/shop"
-                    className="bg-gradient-primary text-white px-4 py-2 rounded-full hover:shadow-lg transition-shadow"
-                  >
-                    View Details
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* CTA Section */}
-      <div className="bg-gradient-primary rounded-3xl p-8 md:p-16 text-center text-white">
-        <h2 className="text-4xl font-bold mb-4">Ready to Brighten Someone's Day?</h2>
-        <p className="text-xl mb-8 opacity-90">
-          Join thousands of happy customers who trust BloomShop for their floral needs.
-        </p>
-        <Link
-          to="/register"
-          className="bg-white text-baby-pink-600 px-8 py-4 rounded-full text-lg font-semibold hover:bg-gray-100 transition-colors inline-flex items-center"
-        >
-          Get Started Today <ArrowRight className="ml-2 h-5 w-5" />
-        </Link>
-      </div>
-    </div>
-  );
+// One real photo per category (each a product photo from the catalog)
+const CATEGORY_IMAGES = {
+  roses: '/images/flowers/red-rose-bouquet.webp',
+  tulips: '/images/flowers/tulip-trio.webp',
+  sunflowers: '/images/flowers/sunflower-bouquet.webp',
+  lilies: '/images/flowers/pink-lilies.webp',
+  orchids: '/images/flowers/potted-moth-orchid.webp',
+  mixed: '/images/flowers/peony-carnation-wrap.webp',
 };
 
-export default Home;
+export default function Home() {
+  const { config, storeName, money } = useStore();
+  const [featured, setFeatured] = useState({ status: 'loading', items: [] });
+
+  useEffect(() => {
+    api.get('/flowers', { params: { featured: 'true', limit: 6 } })
+      .then((res) => setFeatured({ status: 'ready', items: res.data.data }))
+      .catch(() => setFeatured({ status: 'error', items: [] }));
+  }, []);
+
+  return (
+    <div className="space-y-16">
+      <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-card">
+        <img src={getImageUrl('/images/flowers/hero-pink-roses-stock.webp')} alt="Pale pink roses with white stock flowers"
+          width="1400" height="800" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-hero-fade" aria-hidden="true" />
+        <div className="relative max-w-xl px-6 py-16 sm:px-10 sm:py-24">
+          <h1 className="text-2xl sm:text-3xl">Fresh flowers for every moment</h1>
+          <p className="mt-4 text-base text-gray-700">
+            Hand-tied bouquets, potted orchids and seasonal arrangements from {storeName}.
+            {config?.pickupEnabled ? ' Choose delivery or pick up in store.' : ''}
+          </p>
+          {config?.freeShippingThreshold && (
+            <p className="mt-2 text-sm font-medium text-leaf-700">Free delivery on orders over {money(config.freeShippingThreshold)}</p>
+          )}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button to="/shop" size="lg">Shop flowers <ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="featured-heading">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <h2 id="featured-heading" className="text-xl sm:text-2xl">Featured</h2>
+          <Link to="/shop" className="link tap text-sm">View all</Link>
+        </div>
+        {featured.status === 'loading' ? (
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+            {Array.from({ length: 3 }, (_, i) => <ProductCardSkeleton key={i} />)}
+          </div>
+        ) : featured.items.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+            {featured.items.map((flower) => <FlowerCard key={flower.id} flower={flower} />)}
+          </div>
+        ) : (
+          <p className="text-gray-600">
+            {featured.status === 'error' ? 'Featured flowers could not be loaded right now.' : 'New flowers are on their way.'}{' '}
+            <Link to="/shop" className="link">Browse the shop</Link>
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="categories-heading">
+        <h2 id="categories-heading" className="mb-6 text-xl sm:text-2xl">Shop by flower</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6 lg:grid-cols-6">
+          {Object.entries(CATEGORY_IMAGES).map(([slug, src]) => (
+            <Link key={slug} to={`/shop?category=${slug}`} className="group relative overflow-hidden rounded-card hover-lift">
+              <img src={getImageUrl(src)} alt="" loading="lazy" width="960" height="1200" className="aspect-[4/5] w-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 to-transparent px-3 pb-3 pt-8 font-semibold text-white">
+                {CATEGORY_LABELS[slug]}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

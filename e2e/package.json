@@ -1,0 +1,14 @@
+{
+  "name": "bloomshop-e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end tests (Playwright) for BloomShop. Needs a running API and front end on a disposable, seeded database.",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "pg": "^8.23.1"
+  }
+}

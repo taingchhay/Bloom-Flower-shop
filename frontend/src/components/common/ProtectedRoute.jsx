@@ -1,44 +1,24 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { jwtDecode } from 'jwt-decode';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import LoadingSpinner from './LoadingSpinner';
 
 /**
- * ProtectedRoute
- *
- * Props:
- *   requiredRole  — if omitted, only checks the user is authenticated.
- *                   Pass 'admin' to restrict to admins.
- *
- * Redirects:
- *   Not logged in / bad token  → /login
- *   Logged in but wrong role   → /unauthorized
+ * requiredRole — omit to require any signed-in user; 'admin' for admins.
+ * Not signed in → /login (returns here afterwards). Wrong role → /unauthorized.
+ * The API enforces the same rules; this only keeps the UI consistent.
  */
-const ProtectedRoute = ({ children, requiredRole }) => {
-  try {
-    const token = localStorage.getItem('accessToken');
+export default function ProtectedRoute({ children, requiredRole }) {
+  const { isAuthenticated, user, ready } = useAuth();
+  const location = useLocation();
 
-    if (!token) {
-      return <Navigate to="/login" replace />;
-    }
+  // Wait for GET /api/auth/me before deciding
+  if (!ready) return <LoadingSpinner label="Checking your session…" />;
 
-    const decoded = jwtDecode(token);
-
-    // Treat expired tokens as logged-out
-    if (decoded.exp && decoded.exp * 1000 < Date.now()) {
-      localStorage.removeItem('accessToken');
-      return <Navigate to="/login" replace />;
-    }
-
-    // If a specific role is required, enforce it
-    if (requiredRole && decoded.role !== requiredRole) {
-      return <Navigate to="/unauthorized" replace />;
-    }
-
-    return children;
-  } catch {
-    localStorage.removeItem('accessToken');
-    return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
-};
-
-export default ProtectedRoute;
+  if (requiredRole && user.role !== requiredRole) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+  return children;
+}
