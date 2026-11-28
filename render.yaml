@@ -1,0 +1,65 @@
+# Render Blueprint for the BloomShop API (free plan). See DEPLOYMENT.md, "Free setup".
+# Values marked sync: false are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: bloomshop-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: backend
+    buildCommand: npm ci && npm run migrate && npm run catalog:import
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Database (Neon): host, database, user and password from the Neon dashboard
+      - key: PGHOST
+        sync: false
+      - key: PGPORT
+        value: "5432"
+      - key: PGDATABASE
+        value: bloomshop
+      - key: PGUSER
+        sync: false
+      - key: PGPASSWORD
+        sync: false
+      - key: PG_SSL
+        value: "true"
+      # backend/ca.pem is another provider's CA; Neon uses a public CA from the system bundle
+      - key: PG_SSL_CA_PATH
+        value: /etc/ssl/certs/ca-certificates.crt
+      # Sessions
+      - key: JWT_USER_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # The shop's Vercel address, e.g. https://bloomshop.vercel.app (Vercel forwards /api here)
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: COOKIE_SAMESITE
+        value: lax
+      # Vercel's proxy + Render's proxy
+      - key: TRUST_PROXY
+        value: "2"
+      # Email (Brevo SMTP): login and SMTP key from Brevo, sender verified in Brevo
+      - key: EMAIL_DRIVER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Uploads stay on Render's disk, which is wiped on each deploy (switch to s3 later)
+      - key: STORAGE_DRIVER
+        value: local
