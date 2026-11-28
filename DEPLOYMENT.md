@@ -27,6 +27,29 @@ The app is two parts: the **API** (`backend/`, Node + Express + PostgreSQL) and 
    "order received" email arrives, mark it paid in `/admin/orders`, then cancel it.
 
 Never run `npm run seed`, `npm run seed:reset` or `node createDb.js` against production.
+For a new, empty database, `npm run catalog:import` adds the 24 catalog products only (no test
+accounts), and does nothing once products exist.
+
+### Free setup: Render (API) + Vercel (front end) + Neon, no custom domain
+
+- **API:** `render.yaml` is a Render Blueprint (free plan, Singapore). In Render, choose *New → Blueprint*
+  and pick this repository. The build runs `npm run migrate` and `npm run catalog:import`, and Render
+  generates `JWT_USER_SECRET` itself. Type the values marked `sync: false` into the dashboard:
+  - `PGHOST`, `PGUSER`, `PGPASSWORD`: Neon's connection details for the `bloomshop` database, using
+    the host *without* `-pooler`;
+  - `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`: from Brevo;
+  - `CORS_ORIGINS`, `FRONTEND_URL`: the Vercel address.
+
+  The free plan sleeps after 15 idle minutes, so the first request after that takes about 50 seconds.
+- **Front end:** in Vercel, import the repository with *Root Directory* `frontend` and set
+  `VITE_API_URL` to `/`. `frontend/vercel.json` forwards `/api/*` and `/uploads/*` to
+  `https://bloomshop-api.onrender.com`, so the browser only talks to the Vercel address and
+  the login cookie is first-party (`COOKIE_SAMESITE=lax` works without a domain). If Render gives the
+  service a different address, update the two rewrites in `frontend/vercel.json`.
+- **Admin account:** register on the live shop, then in Neon's SQL Editor run
+  `UPDATE users SET role = 'admin' WHERE email = 'you@example.com';`.
+- Uploads use Render's disk, which is wiped on each deploy. Switch to `STORAGE_DRIVER=s3` (section 5)
+  when you want them kept.
 
 ## 2. Environment variables
 

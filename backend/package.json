@@ -10,6 +10,7 @@
     "migrate": "node ./migrations/run.js up",
     "migrate:undo": "node ./migrations/run.js down",
     "migrate:status": "node ./migrations/run.js status",
+    "catalog:import": "node ./scripts/importCatalog.js",
     "seed": "node ./seeders/index.js",
     "seed:reset": "node ./seeders/index.js --force-reset",
     "test": "vitest run",
