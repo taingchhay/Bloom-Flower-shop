@@ -1,0 +1,28 @@
+{
+  "name": "flower-shop-management",
+  "private": true,
+  "description": "BloomShop: run the API, front end and (optionally) a local Postgres together.",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/check-ports.mjs && concurrently --names db,api,web --prefix-colors blue,green,magenta --prefix \"[{name}]\" \"npm:dev:db\" \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:db": "node scripts/local-db.mjs",
+    "dev:api": "npm run dev --prefix backend",
+    "dev:web": "npm run dev --prefix frontend",
+    "db": "node scripts/local-db.mjs",
+    "migrate:check": "node scripts/with-local-db.mjs migrate:check",
+    "migrate": "node scripts/with-local-db.mjs migrate",
+    "seed": "node scripts/with-local-db.mjs seed",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "test:e2e": "npm run test:e2e --prefix e2e",
+    "migrate:status": "node scripts/with-local-db.mjs migrate:status"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.1",
+    "embedded-postgres": "17.5.0-beta.15"
+  }
+}

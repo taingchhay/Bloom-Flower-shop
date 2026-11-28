@@ -1,0 +1,100 @@
+/* Self-hosted fonts (SIL OFL, see public/fonts/LICENSE.md) — no third-party font requests */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-var.woff2') format('woff2');
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+
+  h1, h2, h3 {
+    @apply font-display text-ink;
+    letter-spacing: -0.01em;
+  }
+
+  /* Visible keyboard focus everywhere */
+  :focus-visible {
+    @apply outline-none ring-2 ring-blush-600 ring-offset-2 ring-offset-canvas;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  .link {
+    @apply font-medium text-leaf-700 underline-offset-2 hover:underline;
+  }
+
+  /* Standalone links/controls: at least 44px tall to tap comfortably */
+  .tap {
+    @apply inline-flex min-h-11 items-center;
+  }
+
+  /* Cards lift slightly on hover instead of scaling */
+  .hover-lift {
+    @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hover-lift:hover {
+    transform: none;
+  }
+}
+
+/* Toasts in brand style */
+:root {
+  --toastify-color-success: #2f6343;
+  --toastify-color-error: #b42318;
+  --toastify-font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Delivery date calendar (react-day-picker) in brand colours, 44px tap targets */
+.delivery-calendar .rdp-root {
+  --rdp-accent-color: #be3f6a;
+  --rdp-accent-background-color: #fdf4f6;
+  --rdp-day-height: 44px;
+  --rdp-day-width: 44px;
+  --rdp-day_button-height: 44px;
+  --rdp-day_button-width: 44px;
+  --rdp-nav_button-height: 44px;
+  --rdp-nav_button-width: 44px;
+  --rdp-disabled-opacity: 0.35;
+  font-size: 0.875rem;
+}
+.delivery-calendar .rdp-day.rdp-disabled .rdp-day_button {
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.delivery-calendar .rdp-selected .rdp-day_button {
+  background: #be3f6a;
+  color: #fff;
+}

@@ -1,0 +1,3 @@
+# SPA history fallback (Netlify and Cloudflare Pages read this file): every app route
+# such as /shop/5 or /admin/orders is served index.html so reloads and deep links work.
+/*    /index.html   200
